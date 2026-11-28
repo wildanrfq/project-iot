@@ -17,21 +17,22 @@ import {
 } from '../server/telegram.js';
 
 test('evaluateDistanceCriterion mengikuti ambang main.ino dengan tepat', () => {
-  assert.equal(evaluateDistanceCriterion(12.1).code, 'AMAN');
+  assert.equal(evaluateDistanceCriterion(15.1).code, 'AMAN');
   assert.equal(evaluateDistanceCriterion(999).code, 'AMAN');
   assert.equal(evaluateDistanceCriterion(999).displayDistance, '--- cm');
   assert.equal(evaluateDistanceCriterion(999).isTimeout, true);
 
-  assert.equal(evaluateDistanceCriterion(12.0).code, 'WASPADA');
-  assert.equal(evaluateDistanceCriterion(9.1).code, 'WASPADA');
+  assert.equal(evaluateDistanceCriterion(15.0).code, 'WASPADA');
+  assert.equal(evaluateDistanceCriterion(13.1).code, 'WASPADA');
 
-  assert.equal(evaluateDistanceCriterion(9.0).code, 'BAHAYA');
-  assert.equal(evaluateDistanceCriterion(5.1).code, 'BAHAYA');
-  assert.equal(computeDangerBeepIntervalMs(7), 215);
+  assert.equal(evaluateDistanceCriterion(13.0).code, 'BAHAYA');
+  assert.equal(evaluateDistanceCriterion(11.1).code, 'BAHAYA');
+  assert.equal(computeDangerBeepIntervalMs(13), 250);
+  assert.equal(computeDangerBeepIntervalMs(12), 150);
 
-  assert.equal(evaluateDistanceCriterion(5.0).code, 'KRITIS');
+  assert.equal(evaluateDistanceCriterion(11.0).code, 'KRITIS');
   assert.equal(evaluateDistanceCriterion(0.5).code, 'KRITIS');
-  assert.equal(evaluateDistanceCriterion(5.0).isCritical, true);
+  assert.equal(evaluateDistanceCriterion(11.0).isCritical, true);
 });
 
 test('monitor service mengirim notifikasi Telegram saat masuk KRITIS dan menahan spam dengan cooldown', async () => {
@@ -60,7 +61,7 @@ test('monitor service mengirim notifikasi Telegram saat masuk KRITIS dan menahan
   });
 
   // Awal aman: tidak kirim Telegram
-  await service.setSimulatorValues({ distanceCm: 15.0, gpsState: GPS_STATES.VALID });
+  await service.setSimulatorValues({ distanceCm: 18.0, gpsState: GPS_STATES.VALID });
   assert.equal(telegramRequests.length, 0);
 
   // Masuk KRITIS: langsung kirim Telegram 1x
@@ -74,7 +75,7 @@ test('monitor service mengirim notifikasi Telegram saat masuk KRITIS dan menahan
   assert.equal(telegramRequests.length, 1);
 
   // Kembali AMAN: kirim notifikasi pemulihan 1x
-  await service.setSimulatorValues({ distanceCm: 14.0 });
+  await service.setSimulatorValues({ distanceCm: 18.0 });
   assert.equal(telegramRequests.length, 2);
   assert.match(telegramRequests[1].body.text, /PEMULIHAN/);
 });
@@ -208,7 +209,7 @@ test('API Express melayani /api/status, /api/refresh, dan menyembunyikan token r
     const u = String(url);
     if (u.includes('/external/api/get')) {
       return new Response(
-        JSON.stringify({ V0: 6.0, V1: 'BAHAYA', V2: -7.782197, V3: 110.414625, V4: 7, V5: 'VALID' }),
+        JSON.stringify({ V0: 12.0, V1: 'BAHAYA', V2: -7.782197, V3: 110.414625, V4: 7, V5: 'VALID' }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -377,14 +378,14 @@ test('computeFloodPrediction menghitung laju kenaikan air dan ETA menuju KRITIS 
   );
   assert.equal(timeoutState.trend, 'UNKNOWN');
 
-  // Air naik 6 cm dalam 4 detik -> laju 1.5 cm/dtk; dari 8 cm menuju 5 cm butuh 2 detik
+  // Air naik 6 cm dalam 4 detik -> laju 1.5 cm/dtk; dari 14 cm menuju 11 cm butuh 2 detik
   const rising = computeFloodPrediction(
     [
-      { timestampMs: 0, distanceCm: 14.0 },
-      { timestampMs: 2000, distanceCm: 11.0 },
-      { timestampMs: 4000, distanceCm: 8.0 },
+      { timestampMs: 0, distanceCm: 20.0 },
+      { timestampMs: 2000, distanceCm: 17.0 },
+      { timestampMs: 4000, distanceCm: 14.0 },
     ],
-    8.0
+    14.0
   );
   assert.equal(rising.trend, 'NAIK');
   assert.equal(rising.riseRateCmPerSec, 1.5);
@@ -394,9 +395,9 @@ test('computeFloodPrediction menghitung laju kenaikan air dan ETA menuju KRITIS 
   const receding = computeFloodPrediction(
     [
       { timestampMs: 0, distanceCm: 6.0 },
-      { timestampMs: 2000, distanceCm: 12.0 },
+      { timestampMs: 2000, distanceCm: 14.0 },
     ],
-    12.0
+    14.0
   );
   assert.equal(receding.trend, 'SURUT');
   assert.equal(receding.etaToCriticalSec, null);

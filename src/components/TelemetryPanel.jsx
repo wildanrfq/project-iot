@@ -7,10 +7,10 @@ import {
 function computeMarkerPercent(distanceCm) {
   if (!Number.isFinite(distanceCm) || distanceCm >= 999) return 96;
   if (distanceCm <= 0) return 2;
-  if (distanceCm <= 5) return (distanceCm / 5) * 15;
-  if (distanceCm <= 9) return 15 + ((distanceCm - 5) / 4) * 20;
-  if (distanceCm <= 12) return 35 + ((distanceCm - 9) / 3) * 15;
-  return Math.min(98, 50 + ((distanceCm - 12) / 10) * 50);
+  if (distanceCm <= 11) return (distanceCm / 11) * 25;
+  if (distanceCm <= 13) return 25 + ((distanceCm - 11) / 2) * 25;
+  if (distanceCm <= 15) return 50 + ((distanceCm - 13) / 2) * 25;
+  return Math.min(98, 75 + ((distanceCm - 15) / 5) * 23);
 }
 
 export function TelemetryPanel({ state, nowMs }) {
@@ -83,19 +83,19 @@ export function TelemetryPanel({ state, nowMs }) {
           <span className="mono">{criterion.displayDistance}</span>
         </div>
         <div className="clearance-track">
-          <div className="zone-seg--kritis" title="KRITIS <= 5 cm" />
-          <div className="zone-seg--bahaya" title="BAHAYA 5-9 cm" />
-          <div className="zone-seg--waspada" title="WASPADA 9-12 cm" />
-          <div className="zone-seg--aman" title="AMAN > 12 cm" />
+          <div className="zone-seg--kritis" title="KRITIS <= 11 cm" />
+          <div className="zone-seg--bahaya" title="BAHAYA 11-13 cm" />
+          <div className="zone-seg--waspada" title="WASPADA 13-15 cm" />
+          <div className="zone-seg--aman" title="AMAN > 15 cm" />
         </div>
         <div className="clearance-marker-row" aria-hidden="true">
           <div className="clearance-marker" style={{ left: `${markerPercent}%` }} />
         </div>
         <div className="clearance-ticks mono">
           <span>0 cm (Kritis)</span>
-          <span>5 cm</span>
-          <span>9 cm</span>
-          <span>12 cm</span>
+          <span>11 cm</span>
+          <span>13 cm</span>
+          <span>15 cm</span>
           <span>20+ cm (Aman)</span>
         </div>
       </div>

@@ -15,11 +15,10 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <TinyGPSPlus.h>
 
 // ===== Kredensial WiFi (ISI SESUAI HOTSPOT / ROUTER ANDA) =====
-const char* WIFI_SSID = "MAKINUL AMIN 1"; 
-const char* WIFI_PASS = "h2sannyatha";
+const char* WIFI_SSID = "aing"; 
+const char* WIFI_PASS = "aaaaaaaa";
 
 // ===== Konfigurasi Pin Sensor & Aktuator =====
 #define TRIG_PIN 5
@@ -27,11 +26,6 @@ const char* WIFI_PASS = "h2sannyatha";
 #define BUZZER_PIN 1
 
 // ===== Konfigurasi Pin RGB LED (1 Lampu 4 Pin: GND, R, G, B - Common Cathode) =====
-// Hubungkan:
-//   - Pin GND pada RGB LED -> GND ESP32
-//   - Pin R pada RGB LED   -> GPIO 4 (melalui resistor 220-330 ohm jika ada)
-//   - Pin G pada RGB LED   -> GPIO 3 (melalui resistor 220-330 ohm jika ada)
-//   - Pin B pada RGB LED   -> GPIO 2 (melalui resistor 220-330 ohm jika ada)
 #define RGB_RED_PIN   4
 #define RGB_GREEN_PIN 3
 #define RGB_BLUE_PIN  2
@@ -41,29 +35,27 @@ const char* WIFI_PASS = "h2sannyatha";
 #define LED_GREEN  RGB_GREEN_PIN
 #define LED_BLUE   RGB_BLUE_PIN
 
-// ===== Konfigurasi Pin OLED & GPS berdasarkan Chip (ESP32-C3 vs ESP32 Klasik) =====
+// ===== Konfigurasi Pin OLED berdasarkan Chip (ESP32-C3 vs ESP32 Klasik) =====
 #if defined(CONFIG_IDF_TARGET_ESP32C3) || defined(ARDUINO_ESP32C3_DEV) || (defined(SOC_GPIO_PIN_COUNT) && SOC_GPIO_PIN_COUNT <= 22)
-  // ESP32-C3: GPIO hanya 0 sampai 21. Default I2C: SDA=8, SCL=9. UART1: RX=20, TX=21
+  // ESP32-C3: GPIO 0 sampai 21. Default I2C: SDA=8, SCL=9
   #define OLED_SDA 8
   #define OLED_SCL 9
-  #define GPS_RX   20  // dihubungkan ke TX GPS
-  #define GPS_TX   21  // dihubungkan ke RX GPS
-  #define GPS_SERIAL Serial1
 #else
-  // ESP32 Klasik (WROOM): GPIO 25, 26, 16, 17
+  // ESP32 Klasik (WROOM): GPIO 25, 26
   #define OLED_SDA 25
   #define OLED_SCL 26
-  #define GPS_RX   16
-  #define GPS_TX   17
-  #define GPS_SERIAL Serial2
 #endif
+
+// ===== Koordinat Stasiun Pemantau Tetap (Kampus 2 UPN "Veteran" Yogyakarta) =====
+const float STATION_LAT = -7.782197;
+const float STATION_LNG = 110.414625;
+const char* STATION_NAME = "UPN Kampus 2";
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 #define OLED_ADDRESS 0x3C
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-TinyGPSPlus gps;
 BlynkTimer timer;
 
 bool oledFound = false;
@@ -95,16 +87,6 @@ unsigned long lastOledTime = 0;
 unsigned long lastBeepToggle = 0;
 unsigned long lastBlynkAttempt = 0;
 bool beepActive = false;
-
-const char* getGpsStateString() {
-  if (gps.charsProcessed() < 10 && millis() > 5000) {
-    return "CEK_KABEL";
-  }
-  if (gps.location.isValid()) {
-    return "VALID";
-  }
-  return "CARI_SATELIT";
-}
 
 // Fungsi pengatur warna RGB LED (Common Cathode: 0 = mati, 255 = maksimal)
 void setRgbColor(uint8_t red, uint8_t green, uint8_t blue) {
@@ -175,19 +157,19 @@ float getFilteredDistance() {
 void readUltrasonicAndEvaluate() {
   distance = getFilteredDistance();
 
-  if (distance > 12.0) {
+  if (distance > 15.0) {
     status = "AMAN";
     setRgbColor(0, 255, 0); // HIJAU
     noTone(BUZZER_PIN);
     beepActive = false;
     noteIndex = 0;
     playingNote = false;
-  } else if (distance > 9.0) {
+  } else if (distance > 13.0) {
     status = "WASPADA";
     setRgbColor(255, 180, 0); // KUNING (Red + Green)
     noteIndex = 0;
     playingNote = false;
-  } else if (distance > 5.0) {
+  } else if (distance > 11.0) {
     status = "BAHAYA";
     setRgbColor(255, 0, 0); // MERAH
     noteIndex = 0;
@@ -222,48 +204,40 @@ void handleBuzzerNonBlocking() {
   unsigned long now = millis();
 
   if (strcmp(status, "AMAN") == 0) {
-    return;
-  }
-
-  if (strcmp(status, "WASPADA") == 0) {
-    unsigned long waitMs = beepActive ? 70 : 530;
-    if (now - lastBeepToggle >= waitMs) {
-      lastBeepToggle = now;
-      beepActive = !beepActive;
-      if (beepActive) {
-        tone(BUZZER_PIN, 2000);
-      } else {
-        noTone(BUZZER_PIN);
-      }
-    }
-    return;
-  }
-
-  if (strcmp(status, "BAHAYA") == 0) {
-    int interval = map((long)distance, 5, 9, 80, 350);
-    interval = constrain(interval, 80, 350);
-    unsigned long waitMs = beepActive ? 70 : (unsigned long)interval;
-    if (now - lastBeepToggle >= waitMs) {
-      lastBeepToggle = now;
-      beepActive = !beepActive;
-      if (beepActive) {
-        tone(BUZZER_PIN, 2000);
-      } else {
-        noTone(BUZZER_PIN);
-      }
-    }
-    return;
-  }
-
-  // KRITIS: melodi alarm 8 nada
-  if (!playingNote) {
-    tone(BUZZER_PIN, melody[noteIndex]);
-    lastNoteTime = now;
-    playingNote = true;
-  } else if (now - lastNoteTime >= (unsigned long)noteDuration[noteIndex]) {
     noTone(BUZZER_PIN);
-    noteIndex = (noteIndex + 1) % 8;
-    playingNote = false;
+    beepActive = false;
+    return;
+  }
+
+  // WASPADA & BAHAYA: beeping semakin cepat seiring jarak mendekat (15 cm -> 11 cm)
+  if (strcmp(status, "WASPADA") == 0 || strcmp(status, "BAHAYA") == 0) {
+    int interval = map((long)(distance * 10), 110, 150, 50, 450);
+    interval = constrain(interval, 50, 450);
+    unsigned long waitMs = beepActive ? 60 : (unsigned long)interval;
+    if (now - lastBeepToggle >= waitMs) {
+      lastBeepToggle = now;
+      beepActive = !beepActive;
+      if (beepActive) {
+        tone(BUZZER_PIN, 2400); // Frekuensi nada tegas
+      } else {
+        noTone(BUZZER_PIN);
+      }
+    }
+    return;
+  }
+
+  // KRITIS (jarak <= 11.0 cm): beeping extremely fast (sirine pulsa super cepat 35 ms)
+  if (strcmp(status, "KRITIS") == 0) {
+    if (now - lastBeepToggle >= 35) {
+      lastBeepToggle = now;
+      beepActive = !beepActive;
+      if (beepActive) {
+        tone(BUZZER_PIN, 2800); // Frekuensi resonansi maksimal piezo (sangat kencang)
+      } else {
+        tone(BUZZER_PIN, 3300); // Nada kedua melengking
+      }
+    }
+    return;
   }
 }
 
@@ -299,23 +273,12 @@ void updateOLED() {
     display.print("WF:--");
   }
 
-  // Baris info GPS
-  const char* gpsState = getGpsStateString();
-  if (strcmp(gpsState, "CEK_KABEL") == 0) {
-    display.setCursor(0, 48);
-    display.print("GPS: cek kabel");
-  } else if (strcmp(gpsState, "VALID") == 0) {
-    display.setCursor(0, 46);
-    display.print("La:");
-    display.print(gps.location.lat(), 6);
-    display.setCursor(0, 56);
-    display.print("Lo:");
-    display.print(gps.location.lng(), 6);
-  } else {
-    display.setCursor(0, 48);
-    display.print("GPS cari sat: ");
-    display.print(gps.satellites.value());
-  }
+  // Baris info lokasi stasiun pantau tetap (menggantikan modul GPS fisik)
+  display.setTextSize(1);
+  display.setCursor(0, 44);
+  display.print("Pos: UPN Kampus 2");
+  display.setCursor(0, 54);
+  display.print("Stasiun Pantau Tetap");
 
   display.display();
 }
@@ -334,10 +297,10 @@ void sendTelemetryToBlynk() {
 
   Blynk.virtualWrite(V0, distance);
   Blynk.virtualWrite(V1, status);
-  Blynk.virtualWrite(V2, gps.location.isValid() ? gps.location.lat() : 0.0);
-  Blynk.virtualWrite(V3, gps.location.isValid() ? gps.location.lng() : 0.0);
-  Blynk.virtualWrite(V4, (int)gps.satellites.value());
-  Blynk.virtualWrite(V5, getGpsStateString());
+  Blynk.virtualWrite(V2, STATION_LAT);
+  Blynk.virtualWrite(V3, STATION_LNG);
+  Blynk.virtualWrite(V4, 8); // Sinyal / status stasiun: optimal
+  Blynk.virtualWrite(V5, "VALID"); // Status stasiun tetap: VALID
 
   prevStatus = status;
   prevDistance = distance;
@@ -381,9 +344,6 @@ void setup() {
     display.display();
   }
 
-  GPS_SERIAL.setRxBufferSize(1024);
-  GPS_SERIAL.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
-
   // Koneksi WiFi & Blynk non-blocking agar sensor tetap berjalan
   Serial.print("Menghubungkan ke WiFi: ");
   Serial.println(WIFI_SSID);
@@ -393,15 +353,11 @@ void setup() {
 
   // Kirim telemetry cepat V0 & V1 tiap 350 ms saat online
   timer.setInterval(350L, sendFastTelemetryToBlynk);
-  // Kirim telemetry lengkap termasuk GPS tiap 4 detik
+  // Kirim telemetry lengkap termasuk koordinat stasiun tiap 4 detik
   timer.setInterval(4000L, sendTelemetryToBlynk);
 }
 
 void loop() {
-  while (GPS_SERIAL.available()) {
-    gps.encode(GPS_SERIAL.read());
-  }
-
   if (WiFi.status() == WL_CONNECTED) {
     if (Blynk.connected()) {
       Blynk.run();

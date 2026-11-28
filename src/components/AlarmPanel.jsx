@@ -23,7 +23,7 @@ export function AlarmPanel({
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const triggerZoneText =
-    alarmSensitivity === 'bahaya' ? '<= 9.0 cm (BAHAYA & KRITIS)' : '<= 5.0 cm (KRITIS)';
+    alarmSensitivity === 'bahaya' ? '<= 13.0 cm (BAHAYA & KRITIS)' : '<= 11.0 cm (KRITIS)';
 
   let statusBadgeText = 'SIAGA OTOMATIS';
   let statusDescription =
@@ -46,7 +46,7 @@ export function AlarmPanel({
   } else if (isCriticalLive && episodeSilenced) {
     statusBadgeText = 'DISENYAPKAN SEMENTARA';
     statusDescription =
-      `Alarm disenyapkan sementara. Sirine akan siaga kembali begitu air surut di atas ${alarmSensitivity === 'bahaya' ? '9.0 cm' : '5.0 cm'}.`;
+      `Alarm disenyapkan sementara. Sirine akan siaga kembali begitu air surut di atas ${alarmSensitivity === 'bahaya' ? '13.0 cm' : '11.0 cm'}.`;
   } else if (isPlaying) {
     statusBadgeText = `SIRINE KRITIS MENYALA (${volumePercent}%)`;
     statusDescription = 'Alarm sirine volume maksimal sedang berbunyi!';
@@ -146,7 +146,7 @@ export function AlarmPanel({
           title="Ganti ambang jarak pemicu alarm web"
         >
           <span>
-            {alarmSensitivity === 'bahaya' ? 'Pemicu: <= 9cm' : 'Pemicu: <= 5cm'}
+            {alarmSensitivity === 'bahaya' ? 'Pemicu: <= 13cm' : 'Pemicu: <= 11cm'}
           </span>
         </button>
 

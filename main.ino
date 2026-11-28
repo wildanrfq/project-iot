@@ -1,7 +1,6 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
-#include <TinyGPSPlus.h>   // versi library terbaru
 
 // ===== Pin lama (tidak diubah) =====
 #define TRIG_PIN 5
@@ -29,22 +28,16 @@ void setRgbColor(uint8_t red, uint8_t green, uint8_t blue) {
 #define OLED_SDA 25
 #define OLED_SCL 26
 
-// GPS (UART2 untuk ESP32 biasa, UART1 untuk ESP32-C3)
-#define GPS_RX 15   // dihubungkan ke TX GPS
-#define GPS_TX 34   // dihubungkan ke RX GPS
-
-#if defined(CONFIG_IDF_TARGET_ESP32C3) || defined(ARDUINO_ESP32C3_DEV) || (defined(SOC_UART_NUM) && SOC_UART_NUM < 3)
-  #define GPS_SERIAL Serial1
-#else
-  #define GPS_SERIAL Serial2
-#endif
+// ===== Koordinat Stasiun Pemantau Tetap (Kampus 2 UPN "Veteran" Yogyakarta) =====
+const float STATION_LAT = -7.782197;
+const float STATION_LNG = 110.414625;
+const char* STATION_NAME = "UPN Kampus 2";
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 #define OLED_ADDRESS 0x3C   // kalau tidak nyala, coba 0x3D
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-TinyGPSPlus gps;
 
 long duration;
 float distance;
@@ -93,10 +86,6 @@ void setup() {
   display.println("Sistem Banjir");
   display.println("Memulai...");
   display.display();
-
-  // GPS (buffer diperbesar supaya data tidak hilang saat delay)
-  GPS_SERIAL.setRxBufferSize(1024);
-  GPS_SERIAL.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
 }
 
 void updateOLED() {
@@ -121,28 +110,12 @@ void updateOLED() {
   display.setCursor(0, 20);
   display.print(status);
 
-  // Info GPS (huruf kecil)
+  // Info stasiun tetap (huruf kecil)
   display.setTextSize(1);
-  if (gps.charsProcessed() < 10 && millis() > 5000) {
-    display.setCursor(0, 48);
-    display.print("GPS: cek kabel");
-  } else if (gps.location.isValid()) {
-    display.setCursor(0, 46);
-    display.print("La:");
-    display.print(gps.location.lat(), 6);
-    display.setCursor(0, 56);
-    display.print("Lo:");
-    display.print(gps.location.lng(), 6);
-
-    Serial.print("Lokasi: ");
-    Serial.print(gps.location.lat(), 6);
-    Serial.print(", ");
-    Serial.println(gps.location.lng(), 6);
-  } else {
-    display.setCursor(0, 48);
-    display.print("GPS cari sat: ");
-    display.print(gps.satellites.value());
-  }
+  display.setCursor(0, 44);
+  display.print("Pos: UPN Kampus 2");
+  display.setCursor(0, 54);
+  display.print("Stasiun Tetap");
 
   display.display();
 }
@@ -201,11 +174,6 @@ float getFilteredDistance() {
 }
 
 void loop() {
-  // Baca data GPS yang masuk
-  while (GPS_SERIAL.available()) {
-    gps.encode(GPS_SERIAL.read());
-  }
-
   // Membaca sensor ultrasonik dengan filter anti-glitch
   distance = getFilteredDistance();
 
@@ -214,7 +182,7 @@ void loop() {
   Serial.println(" cm");
 
   // Kondisi aman
-  if (distance > 12) {
+  if (distance > 15) {
     status = "AMAN";
     setRgbColor(0, 255, 0); // HIJAU
 
@@ -226,31 +194,46 @@ void loop() {
     delay(100);
   }
 
-  // Kondisi waspada
-  else if (distance > 9) {
+  // Kondisi waspada (beeping adaptif makin cepat 15 -> 13 cm)
+  else if (distance > 13) {
     status = "WASPADA";
     setRgbColor(255, 180, 0); // KUNING
 
+    int interval = map((long)(distance * 10), 110, 150, 50, 450);
+    interval = constrain(interval, 50, 450);
+
     updateOLED();
-    tone(BUZZER_PIN, 2000);
-    delay(70);
+    tone(BUZZER_PIN, 2400);
+    delay(60);
     noTone(BUZZER_PIN);
-    delay(530);
+    delay(interval);
   }
 
-  // Kondisi bahaya
-  else if (distance > 5) {
+  // Kondisi bahaya (beeping makin cepat lagi 13 -> 11 cm)
+  else if (distance > 11) {
     status = "BAHAYA";
     setRgbColor(255, 0, 0); // MERAH
 
-    int interval = map(distance, 5, 9, 80, 350);
-    interval = constrain(interval, 80, 350);
+    int interval = map((long)(distance * 10), 110, 150, 50, 450);
+    interval = constrain(interval, 50, 450);
 
     updateOLED();
-    tone(BUZZER_PIN, 2000);
-    delay(70);
+    tone(BUZZER_PIN, 2400);
+    delay(60);
     noTone(BUZZER_PIN);
     delay(interval);
+  }
+
+  // Kondisi kritis (jarak <= 11 cm): alarm beeping extremely fast
+  else {
+    status = "KRITIS";
+    setRgbColor(255, 0, 0); // MERAH
+
+    updateOLED();
+    tone(BUZZER_PIN, 2800);
+    delay(35);
+    tone(BUZZER_PIN, 3300);
+    delay(35);
   }
 
   // Kondisi sangat dekat: memainkan melodi

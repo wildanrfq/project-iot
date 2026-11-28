@@ -66,7 +66,7 @@ export function loadInitialConfig() {
   const campusLng = clampCoord(saved.campusLng ?? process.env.CAMPUS_LNG, 110.4146253, -180, 180);
   const campusLocationLabel = sanitizeLocationLabel(
     saved.campusLocationLabel ?? process.env.CAMPUS_LOCATION_LABEL,
-    'Stand Expo IoT Kampus'
+    'Kampus 2 UPN "Veteran" Yogyakarta'
   );
 
   return {

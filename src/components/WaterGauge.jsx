@@ -6,12 +6,12 @@ import {
 
 function computeWaterLevelPercent(distanceCm) {
   if (!Number.isFinite(distanceCm) || distanceCm >= 999) return 10;
-  if (distanceCm <= 0) return 95;
-  if (distanceCm <= 5) return 80 + ((5 - distanceCm) / 5) * 15;
-  if (distanceCm <= 9) return 55 + ((9 - distanceCm) / 4) * 25;
-  if (distanceCm <= 12) return 35 + ((12 - distanceCm) / 3) * 20;
-  const clamped = Math.min(25, distanceCm);
-  return Math.max(10, 35 - ((clamped - 12) / 13) * 25);
+  if (distanceCm <= 0) return 98;
+  if (distanceCm <= 11) return 85 + ((11 - distanceCm) / 11) * 13;
+  if (distanceCm <= 13) return 60 + ((13 - distanceCm) / 2) * 25;
+  if (distanceCm <= 15) return 30 + ((15 - distanceCm) / 2) * 30;
+  const clamped = Math.min(20, distanceCm);
+  return Math.max(8, 30 - ((clamped - 15) / 5) * 22);
 }
 
 export function WaterGauge({ state, nowMs }) {
@@ -99,19 +99,19 @@ export function WaterGauge({ state, nowMs }) {
               <div className="tank-thresholds">
                 <div className="tank-threshold tank-threshold--kritis" style={{ bottom: '85%' }}>
                   <span className="threshold-line" />
-                  <span className="threshold-label mono">&lt;= 5 cm (KRITIS)</span>
+                  <span className="threshold-label mono">&lt;= 11 cm (KRITIS)</span>
                 </div>
-                <div className="tank-threshold tank-threshold--bahaya" style={{ bottom: '65%' }}>
+                <div className="tank-threshold tank-threshold--bahaya" style={{ bottom: '60%' }}>
                   <span className="threshold-line" />
-                  <span className="threshold-label mono">9 cm (BAHAYA)</span>
+                  <span className="threshold-label mono">13 cm (BAHAYA)</span>
                 </div>
-                <div className="tank-threshold tank-threshold--waspada" style={{ bottom: '45%' }}>
+                <div className="tank-threshold tank-threshold--waspada" style={{ bottom: '30%' }}>
                   <span className="threshold-line" />
-                  <span className="threshold-label mono">12 cm (WASPADA)</span>
+                  <span className="threshold-label mono">15 cm (WASPADA)</span>
                 </div>
-                <div className="tank-threshold tank-threshold--aman" style={{ bottom: '15%' }}>
+                <div className="tank-threshold tank-threshold--aman" style={{ bottom: '12%' }}>
                   <span className="threshold-line" />
-                  <span className="threshold-label mono">&gt; 12 cm (AMAN)</span>
+                  <span className="threshold-label mono">&gt; 15 cm (AMAN)</span>
                 </div>
               </div>
             </div>

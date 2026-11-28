@@ -1,7 +1,9 @@
-import { GaugeMark, RefreshGlyph } from './Icons.jsx';
+import { GaugeMark, MoonGlyph, RefreshGlyph, SunGlyph } from './Icons.jsx';
 
 export function StatusHeader({
   state,
+  theme = 'dark',
+  onToggleTheme,
   isSerialConnected,
   refreshing,
   activeTab,
@@ -77,6 +79,17 @@ export function StatusHeader({
             <span className="indicator-dot" aria-hidden="true" />
             <span className="indicator-text mono">{connectionLabel}</span>
           </div>
+
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm theme-toggle-btn"
+            onClick={onToggleTheme}
+            aria-label={theme === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+            title={theme === 'dark' ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
+          >
+            {theme === 'dark' ? <SunGlyph /> : <MoonGlyph />}
+            <span>{theme === 'dark' ? 'Terang' : 'Gelap'}</span>
+          </button>
 
           <button
             type="button"

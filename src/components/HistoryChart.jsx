@@ -49,9 +49,9 @@ export function HistoryChart({ history = [] }) {
     areaPath = `M ${firstX},${bottomY} L ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')} L ${lastX},${bottomY} Z`;
   }
 
-  const y5 = getY(5);
-  const y9 = getY(9);
-  const y12 = getY(12);
+  const y11 = getY(11);
+  const y13 = getY(13);
+  const y15 = getY(15);
 
   const latestVal = n > 0 ? displayPoints[n - 1].distanceCm.toFixed(1) : '-';
   const minVal = n > 0 ? Math.min(...displayPoints.map((p) => p.distanceCm)).toFixed(1) : '-';
@@ -89,38 +89,38 @@ export function HistoryChart({ history = [] }) {
           {/* Garis Grid Ambang Batas */}
           <line
             x1={padLeft}
-            y1={y5}
+            y1={y11}
             x2={width - padRight}
-            y2={y5}
+            y2={y11}
             className="grid-line grid-line--kritis"
             strokeDasharray="4 3"
           />
-          <text x={padLeft - 4} y={y5 + 3} className="grid-label mono" textAnchor="end">
-            5cm
+          <text x={padLeft - 4} y={y11 + 3} className="grid-label mono" textAnchor="end">
+            11cm
           </text>
 
           <line
             x1={padLeft}
-            y1={y9}
+            y1={y13}
             x2={width - padRight}
-            y2={y9}
+            y2={y13}
             className="grid-line grid-line--bahaya"
             strokeDasharray="4 3"
           />
-          <text x={padLeft - 4} y={y9 + 3} className="grid-label mono" textAnchor="end">
-            9cm
+          <text x={padLeft - 4} y={y13 + 3} className="grid-label mono" textAnchor="end">
+            13cm
           </text>
 
           <line
             x1={padLeft}
-            y1={y12}
+            y1={y15}
             x2={width - padRight}
-            y2={y12}
+            y2={y15}
             className="grid-line grid-line--waspada"
             strokeDasharray="4 3"
           />
-          <text x={padLeft - 4} y={y12 + 3} className="grid-label mono" textAnchor="end">
-            12cm
+          <text x={padLeft - 4} y={y15 + 3} className="grid-label mono" textAnchor="end">
+            15cm
           </text>
 
           {/* Area & Garis Riwayat */}
@@ -147,10 +147,10 @@ export function HistoryChart({ history = [] }) {
       </div>
 
       <div className="history-legend mono">
-        <span className="legend-item"><span className="legend-bullet legend-bullet--kritis" /> Kritis &lt;= 5 cm</span>
-        <span className="legend-item"><span className="legend-bullet legend-bullet--bahaya" /> Bahaya 5-9 cm</span>
-        <span className="legend-item"><span className="legend-bullet legend-bullet--waspada" /> Waspada 9-12 cm</span>
-        <span className="legend-item"><span className="legend-bullet legend-bullet--aman" /> Aman &gt; 12 cm</span>
+        <span className="legend-item"><span className="legend-bullet legend-bullet--kritis" /> Kritis &lt;= 11 cm</span>
+        <span className="legend-item"><span className="legend-bullet legend-bullet--bahaya" /> Bahaya 11-13 cm</span>
+        <span className="legend-item"><span className="legend-bullet legend-bullet--waspada" /> Waspada 13-15 cm</span>
+        <span className="legend-item"><span className="legend-bullet legend-bullet--aman" /> Aman &gt; 15 cm</span>
       </div>
     </section>
   );

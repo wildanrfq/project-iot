@@ -7,46 +7,46 @@ export const CRITERIA_LEVELS = [
   {
     code: 'AMAN',
     label: 'AMAN',
-    ruleText: 'Jarak > 12 cm',
-    ledName: 'LED Hijau (GPIO 2)',
+    ruleText: 'Jarak > 15 cm',
+    ledName: 'LED Hijau (GPIO 3)',
     ledColor: 'green',
     buzzerBehavior: 'Mati (noTone)',
     telegramPolicy: 'Tidak kirim notif alarm',
     description: 'Permukaan air masih berada di zona aman di bawah sensor.',
-    matches: (distance) => distance > 12,
+    matches: (distance) => distance > 15,
   },
   {
     code: 'WASPADA',
     label: 'WASPADA',
-    ruleText: '9 cm < Jarak <= 12 cm',
-    ledName: 'LED Kuning (GPIO 2+4)',
+    ruleText: '13 cm < Jarak <= 15 cm',
+    ledName: 'LED Kuning (GPIO 4+3)',
     ledColor: 'yellow',
-    buzzerBehavior: 'Beep 2000 Hz (70 ms ON, 530 ms OFF)',
+    buzzerBehavior: 'Beep adaptif 2400 Hz (jeda mengecil 450-250 ms)',
     telegramPolicy: 'Pantau (belum kirim notif)',
-    description: 'Air mulai naik mendekati sensor, pengawasan aktif diperlukan.',
-    matches: (distance) => distance > 9 && distance <= 12,
+    description: 'Air mulai naik mendekati sensor, buzzer mulai berbunyi lambat.',
+    matches: (distance) => distance > 13 && distance <= 15,
   },
   {
     code: 'BAHAYA',
     label: 'BAHAYA',
-    ruleText: '5 cm < Jarak <= 9 cm',
-    ledName: 'LED Merah / Oranye (GPIO 4)',
+    ruleText: '11 cm < Jarak <= 13 cm',
+    ledName: 'LED Merah (GPIO 4)',
     ledColor: 'orange',
-    buzzerBehavior: 'Beep cepat adaptif 2000 Hz (jeda 80-350 ms)',
+    buzzerBehavior: 'Beep cepat adaptif 2400 Hz (jeda mengecil 250-50 ms)',
     telegramPolicy: 'Siaga tinggi',
     description: 'Air semakin dekat ke sensor, buzzer berbunyi lebih cepat seiring jarak menyempit.',
-    matches: (distance) => distance > 5 && distance <= 9,
+    matches: (distance) => distance > 11 && distance <= 13,
   },
   {
     code: 'KRITIS',
     label: 'KRITIS',
-    ruleText: 'Jarak <= 5 cm',
+    ruleText: 'Jarak <= 11 cm',
     ledName: 'LED Merah (GPIO 4)',
     ledColor: 'red',
-    buzzerBehavior: 'Melodi alarm 8 nada (1000-1800 Hz)',
+    buzzerBehavior: 'Beeping extremely fast frekuensi tinggi (2800-3300 Hz)',
     telegramPolicy: 'Kirim notifikasi Telegram otomatis',
-    description: 'Kondisi darurat! Permukaan air sangat dekat dengan sensor ultrasonik.',
-    matches: (distance) => distance <= 5,
+    description: 'Kondisi darurat! Permukaan air menyentuh batas kritis (<= 11 cm).',
+    matches: (distance) => distance <= 11,
   },
 ];
 
@@ -62,11 +62,11 @@ export const GPS_STATES = {
  * @returns {number|null}
  */
 export function computeDangerBeepIntervalMs(distanceCm) {
-  if (!Number.isFinite(distanceCm) || distanceCm <= 5 || distanceCm > 9) {
+  if (!Number.isFinite(distanceCm) || distanceCm <= 11 || distanceCm > 15) {
     return null;
   }
-  const mapped = Math.trunc(((distanceCm - 5) * (350 - 80)) / (9 - 5) + 80);
-  return Math.min(350, Math.max(80, mapped));
+  const mapped = Math.trunc(((distanceCm - 11) * (450 - 50)) / (15 - 11) + 50);
+  return Math.min(450, Math.max(50, mapped));
 }
 
 /**
@@ -84,7 +84,9 @@ export function evaluateDistanceCriterion(rawDistance) {
     CRITERIA_LEVELS.find((item) => item.matches(numeric)) || CRITERIA_LEVELS[0];
 
   const dangerIntervalMs =
-    matched.code === 'BAHAYA' ? computeDangerBeepIntervalMs(numeric) : null;
+    matched.code === 'BAHAYA' || matched.code === 'WASPADA'
+      ? computeDangerBeepIntervalMs(numeric)
+      : null;
 
   return {
     distanceCm: Number(numeric.toFixed(1)),
@@ -198,17 +200,17 @@ export function computeFloodPrediction(history, currentDistanceCm) {
   const riseRateCmPerSec = Number((-distanceSlope).toFixed(2));
 
   if (riseRateCmPerSec >= 0.03) {
-    if (currentDistanceCm <= 5) {
+    if (currentDistanceCm <= 11) {
       return {
         trend: 'NAIK',
         riseRateCmPerSec,
         etaToCriticalSec: 0,
         sampleCount: n,
-        statusText: 'Batas KRITIS (<= 5.0 cm) sudah tercapai.',
+        statusText: 'Batas KRITIS (<= 11.0 cm) sudah tercapai.',
       };
     }
 
-    const rawEtaSec = (currentDistanceCm - 5) / riseRateCmPerSec;
+    const rawEtaSec = (currentDistanceCm - 11) / riseRateCmPerSec;
     if (!Number.isFinite(rawEtaSec) || rawEtaSec > 1800) {
       return {
         trend: 'NAIK',

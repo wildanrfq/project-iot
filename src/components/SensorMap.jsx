@@ -57,7 +57,7 @@ export function SensorMap({ state, onSaveConfig }) {
   const [latInput, setLatInput] = useState(String(config.campusLat ?? -7.782196920093637));
   const [lngInput, setLngInput] = useState(String(config.campusLng ?? 110.4146253));
   const [labelInput, setLabelInput] = useState(
-    config.campusLocationLabel || 'Stand Expo IoT Kampus'
+    config.campusLocationLabel || 'Kampus 2 UPN "Veteran" Yogyakarta'
   );
   const [mapBusy, setMapBusy] = useState(false);
   const [mapFeedback, setMapFeedback] = useState(null);
@@ -66,7 +66,7 @@ export function SensorMap({ state, onSaveConfig }) {
   useEffect(() => {
     setLatInput(String(config.campusLat ?? -7.782196920093637));
     setLngInput(String(config.campusLng ?? 110.4146253));
-    setLabelInput(config.campusLocationLabel || 'Stand Expo IoT Kampus');
+    setLabelInput(config.campusLocationLabel || 'Kampus 2 UPN "Veteran" Yogyakarta');
   }, [config.campusLat, config.campusLng, config.campusLocationLabel]);
 
   const hasCoords = Boolean(
@@ -78,8 +78,8 @@ export function SensorMap({ state, onSaveConfig }) {
   const pinColor = PIN_COLOR_BY_STATUS[statusCode] || '#0284c7';
   const distanceLabel = criterion?.displayDistance || '--- cm';
   const locationTitle = gps?.isFallback
-    ? gps.locationLabel || 'Stand Expo IoT Kampus'
-    : 'Sensor Banjir ESP32';
+    ? gps.locationLabel || 'Kampus 2 UPN "Veteran" Yogyakarta'
+    : 'Stasiun Pantau Kampus 2 UPN Yogyakarta';
 
   // Inisialisasi & update MapLibre instance
   useEffect(() => {
@@ -260,9 +260,9 @@ export function SensorMap({ state, onSaveConfig }) {
           </div>
           <div>
             <h2 id="map-heading" className="card-title">
-              Peta Lokasi Sensor (MapLibre GL)
+              Peta Lokasi Stasiun Pantau
             </h2>
-            <p className="card-subtitle">Pemantauan Posisi Geografis Node ESP32</p>
+            <p className="card-subtitle">Stasiun Tetap: Kampus 2 UPN Yogyakarta</p>
           </div>
         </div>
 
@@ -272,14 +272,14 @@ export function SensorMap({ state, onSaveConfig }) {
               type="button"
               className="chip-btn"
               onClick={() => handleCopyCoords(latNum, lngNum)}
-              title="Salin koordinat GPS ke clipboard"
+              title="Salin koordinat ke clipboard"
             >
               <span>{latNum.toFixed(4)}, {lngNum.toFixed(4)}</span>
               <span className="chip-action">{copiedCoords ? 'Tersalin' : 'Salin'}</span>
             </button>
           )}
-          <span className={`chip-badge chip-badge--${gps?.state === 'VALID' ? 'valid' : 'invalid'}`}>
-            {gps?.isFallback ? 'PIN KAMPUS' : `GPS ${gps?.state || 'INVALID'}`}
+          <span className="chip-badge chip-badge--valid">
+            STASIUN TETAP
           </span>
         </div>
       </div>
@@ -314,7 +314,7 @@ export function SensorMap({ state, onSaveConfig }) {
               onChange={(e) => handleToggleFallback(e.target.checked)}
               className="form-checkbox"
             />
-            <span>Gunakan Pin Lokasi Kampus jika GPS satelit tidak mendapat sinyal (Indoor)</span>
+            <span>Gunakan Pin Lokasi Kampus (Stasiun Tetap UPN)</span>
           </label>
 
           <button

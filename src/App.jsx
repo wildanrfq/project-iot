@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlarmPanel } from './components/AlarmPanel.jsx';
 import { ExpoGame } from './components/ExpoGame.jsx';
 import { HistoryChart } from './components/HistoryChart.jsx';
@@ -6,10 +6,19 @@ import { SensorMap } from './components/SensorMap.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
 import { StatusHeader } from './components/StatusHeader.jsx';
 import { WaterGauge } from './components/WaterGauge.jsx';
+import { evaluateDistanceCriterion } from './shared/criteria.js';
 import { createFloodAlarmEngine } from './utils/alarmAudio.js';
 import { formatWibTime } from './utils/formatters.js';
 
 export default function App() {
+  const [theme, setTheme] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('flood_monitor_theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+      if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light';
+    }
+    return 'dark';
+  });
   const [state, setState] = useState(null);
   const [fetchError, setFetchError] = useState(null);
   const [errorDismissed, setErrorDismissed] = useState(false);
@@ -22,7 +31,7 @@ export default function App() {
   // State Alarm Sirine Keras
   const [audioArmed, setAudioArmed] = useState(false);
   const [alarmEnabled, setAlarmEnabled] = useState(true);
-  const [alarmSensitivity, setAlarmSensitivity] = useState('bahaya'); // 'bahaya' (<= 9 cm) | 'kritis' (<= 5 cm)
+  const [alarmSensitivity, setAlarmSensitivity] = useState('kritis'); // 'kritis' (<= 11 cm) | 'bahaya' (<= 13 cm)
   const [volumePercent, setVolumePercent] = useState(100);
   const [episodeSilenced, setEpisodeSilenced] = useState(false);
   const [isTestingAudio, setIsTestingAudio] = useState(false);
@@ -43,24 +52,18 @@ export default function App() {
   useEffect(() => {
     const engine = alarmEngineRef.current;
 
-    const tryAutoArm = async (event) => {
-      if (event?.target?.closest?.('.alarm-panel, .alarm-bar, button, input')) {
-        return;
-      }
+    const unlockAudio = async () => {
       const ok = await engine.arm();
       if (ok) {
         setAudioArmed(true);
-        window.removeEventListener('click', tryAutoArm);
-        window.removeEventListener('keydown', tryAutoArm);
       }
     };
 
-    window.addEventListener('click', tryAutoArm, { passive: true });
-    window.addEventListener('keydown', tryAutoArm, { passive: true });
+    const events = ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click'];
+    events.forEach((evt) => window.addEventListener(evt, unlockAudio, { passive: true }));
 
     return () => {
-      window.removeEventListener('click', tryAutoArm);
-      window.removeEventListener('keydown', tryAutoArm);
+      events.forEach((evt) => window.removeEventListener(evt, unlockAudio));
       if (testTimerRef.current) clearTimeout(testTimerRef.current);
       engine.destroy();
     };
@@ -90,6 +93,15 @@ export default function App() {
       setNowMs(Date.now());
     }, 1000);
     return () => clearInterval(clockTimer);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('flood_monitor_theme', theme);
+  }, [theme]);
+
+  const handleToggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const pollIntervalMs = state?.config?.pollIntervalMs ?? 500;
@@ -197,12 +209,33 @@ export default function App() {
     };
   }
 
-  const activeCode = state?.reading?.criterion?.code ?? null;
-  const isDeviceActive = Boolean(state?.hardwareConnected === true || isSerialConnected);
+  const rawDist = state?.reading?.distanceCm ?? state?.reading?.criterion?.distanceCm;
+  const localCriterion = useMemo(() => {
+    return Number.isFinite(rawDist) ? evaluateDistanceCriterion(rawDist) : null;
+  }, [rawDist]);
+
+  const displayState = useMemo(() => {
+    if (!state) return null;
+    if (!state.reading || !localCriterion) return state;
+    return {
+      ...state,
+      reading: {
+        ...state.reading,
+        criterion: localCriterion,
+      },
+    };
+  }, [state, localCriterion]);
+
+  const activeCriterion = localCriterion || state?.reading?.criterion || null;
+  const activeCode = activeCriterion?.code ?? null;
+  const isDirectCritical = Number.isFinite(rawDist) && rawDist <= 11.0;
+  const isDirectBahaya = Number.isFinite(rawDist) && rawDist <= 13.0;
+
+  const isDeviceActive = Boolean(state?.reading || state?.hardwareConnected === true || isSerialConnected);
   const isTriggerLevelMet =
     alarmSensitivity === 'bahaya'
-      ? activeCode === 'KRITIS' || activeCode === 'BAHAYA'
-      : activeCode === 'KRITIS';
+      ? activeCode === 'KRITIS' || activeCode === 'BAHAYA' || isDirectBahaya
+      : activeCode === 'KRITIS' || isDirectCritical;
   const isCriticalLive = Boolean(isTriggerLevelMet && isDeviceActive);
 
   useEffect(() => {
@@ -261,14 +294,19 @@ export default function App() {
               for (const line of lines) {
                 const trimmed = line.trim();
                 let distNum = null;
+                let statusStr = null;
                 if (trimmed.startsWith('TELEMETRY:')) {
                   try {
                     const parsed = JSON.parse(trimmed.slice(10));
                     if (Number.isFinite(parsed.distance)) distNum = parsed.distance;
+                    if (parsed.status) statusStr = parsed.status;
                   } catch {}
                 } else {
-                  const m = trimmed.match(/Jarak:\s*([0-9.]+)\s*cm/i);
-                  if (m) distNum = parseFloat(m[1]);
+                  const m = trimmed.match(/Jarak:\s*([0-9.]+)\s*cm(?:\s*\|\s*Status:\s*([A-Z]+))?/i);
+                  if (m) {
+                    distNum = parseFloat(m[1]);
+                    if (m[2]) statusStr = m[2];
+                  }
                 }
 
                 if (distNum !== null) {
@@ -288,6 +326,7 @@ export default function App() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                       distanceCm: distNum,
+                      reportedStatus: statusStr,
                       sourceLabel: 'Kabel USB Langsung (0 ms)',
                     }),
                   }).catch(() => {});
@@ -323,7 +362,7 @@ export default function App() {
   useEffect(() => {
     const engine = alarmEngineRef.current;
     const shouldPlayCritical =
-      audioArmed && alarmEnabled && isCriticalLive && !episodeSilenced;
+      alarmEnabled && isCriticalLive && !episodeSilenced;
     const shouldPlay = shouldPlayCritical || (audioArmed && isTestingAudio);
 
     let cancelled = false;
@@ -341,8 +380,9 @@ export default function App() {
           volume: volumePercent / 100,
         })
         .then((started) => {
-          if (!cancelled) {
-            setIsPlayingAudio(Boolean(started));
+          if (!cancelled && started) {
+            setAudioArmed(true);
+            setIsPlayingAudio(true);
           }
         });
     } else {
@@ -444,7 +484,9 @@ export default function App() {
   return (
     <div className={`app-shell theme-control-room status-theme--${(activeCode || 'aman').toLowerCase()}`}>
       <StatusHeader
-        state={state}
+        state={displayState || state}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         isSerialConnected={isSerialConnected}
         refreshing={refreshing}
         activeTab={activeTab}
@@ -520,19 +562,9 @@ export default function App() {
           <div className={`bento-dashboard-grid bento-mode--${activeTab}`}>
             {activeTab === 'monitoring' ? (
               <>
-                {/* Kolom Kiri: Hero Status Air (~60% lebar pada desktop) */}
+                {/* Kolom Kiri: Hero Status Air & Panel Alarm */}
                 <div className="bento-area-hero">
-                  <WaterGauge state={state} nowMs={nowMs} />
-                </div>
-
-                {/* Kolom Kanan: Riwayat Grafik & Peta Lokasi */}
-                <div className="bento-area-side">
-                  <HistoryChart history={historyReadings} />
-                  <SensorMap state={state} onSaveConfig={handleSaveConfig} />
-                </div>
-
-                {/* Baris Bawah: Panel Alarm Sirine & Akses Cepat Tantangan Expo */}
-                <div className="bento-area-alarm">
+                  <WaterGauge state={displayState || state} nowMs={nowMs} />
                   <AlarmPanel
                     audioArmed={audioArmed}
                     alarmEnabled={alarmEnabled}
@@ -554,18 +586,20 @@ export default function App() {
                   />
                 </div>
 
-                <div className="bento-area-expo">
-                  <ExpoGame state={state} onChallengeWin={handleChallengeWin} />
+                {/* Kolom Kanan: Riwayat Grafik & Peta Lokasi */}
+                <div className="bento-area-side">
+                  <HistoryChart history={historyReadings} />
+                  <SensorMap state={displayState || state} onSaveConfig={handleSaveConfig} />
                 </div>
               </>
             ) : (
               /* Mode Mini-Game Expo Khusus */
               <>
                 <div className="bento-area-expo-primary">
-                  <ExpoGame state={state} onChallengeWin={handleChallengeWin} />
+                  <ExpoGame state={displayState || state} onChallengeWin={handleChallengeWin} />
                 </div>
                 <div className="bento-area-expo-side">
-                  <WaterGauge state={state} nowMs={nowMs} />
+                  <WaterGauge state={displayState || state} nowMs={nowMs} />
                   <AlarmPanel
                     audioArmed={audioArmed}
                     alarmEnabled={alarmEnabled}
@@ -594,7 +628,7 @@ export default function App() {
 
       <footer className="app-footer">
         <div className="footer-thresholds">
-          <span className="mono">Ambang Sensor: AMAN &gt; 12 cm, WASPADA &gt; 9 cm, BAHAYA &gt; 5 cm, KRITIS &lt;= 5 cm</span>
+          <span className="mono">Ambang Sensor: AMAN &gt; 15 cm, WASPADA &gt; 13 cm, BAHAYA &gt; 11 cm, KRITIS &lt;= 11 cm</span>
         </div>
         <div className="footer-sync">
           <span>Auto-refresh: <strong className="mono">Aktif tiap {Math.round(pollIntervalMs / 1000)} dtk</strong></span>

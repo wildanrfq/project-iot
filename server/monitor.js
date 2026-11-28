@@ -30,7 +30,7 @@ export function createMonitorService(options = {}) {
     gpsFallbackEnabled: false,
     campusLat: -7.782196920093637,
     campusLng: 110.4146253,
-    campusLocationLabel: 'Stand Expo IoT Kampus',
+    campusLocationLabel: 'Kampus 2 UPN "Veteran" Yogyakarta',
     ...(options.initialConfig || loadInitialConfig()),
   };
 
@@ -222,14 +222,33 @@ export function createMonitorService(options = {}) {
 
   async function applyReading({
     distanceCm,
+    reportedStatus = null,
     gps,
     sourceLabel,
     isSimulated,
     nextHardwareConnected,
     advanceTimestamp = true,
   }) {
-    const criterion = evaluateDistanceCriterion(distanceCm);
+    let criterion = evaluateDistanceCriterion(distanceCm);
     if (!criterion) return;
+
+    if (reportedStatus === 'KRITIS' && criterion.code !== 'KRITIS' && distanceCm <= 12.0) {
+      const kritisDef = CRITERIA_LEVELS.find((l) => l.code === 'KRITIS');
+      if (kritisDef) {
+        criterion = {
+          ...criterion,
+          code: 'KRITIS',
+          label: 'KRITIS',
+          ruleText: kritisDef.ruleText,
+          ledName: kritisDef.ledName,
+          ledColor: kritisDef.ledColor,
+          buzzerBehavior: kritisDef.buzzerBehavior,
+          telegramPolicy: kritisDef.telegramPolicy,
+          description: kritisDef.description,
+          isCritical: true,
+        };
+      }
+    }
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
@@ -347,6 +366,7 @@ export function createMonitorService(options = {}) {
 
     await applyReading({
       distanceCm: snap.distanceCm,
+      reportedStatus: snap.reportedStatus,
       gps: snap.gps,
       sourceLabel: `Blynk Cloud (${config.blynkServer})`,
       isSimulated: false,
@@ -560,6 +580,7 @@ export function createMonitorService(options = {}) {
   }) {
     await applyReading({
       distanceCm: Number(distanceCm),
+      reportedStatus,
       gps: gps || {
         state: GPS_STATES.VALID,
         lat: config.campusLat,

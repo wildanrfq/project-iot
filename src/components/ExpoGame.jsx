@@ -15,7 +15,7 @@ export function ExpoGame({ state, onChallengeWin }) {
   const [phase, setPhase] = useState('idle'); // idle | armed | holding | won | failed
   const [holdMs, setHoldMs] = useState(0);
   const [challengeNote, setChallengeNote] = useState(
-    'Isi nama dan pilih angkatan, tekan Mulai Tantangan, lalu tahan air di zona BAHAYA (5.1 - 9.0 cm) selama 3.0 detik.'
+    'Isi nama dan pilih angkatan, tekan Mulai Tantangan, lalu tahan air di zona BAHAYA (11.1 - 13.0 cm) selama 3.0 detik.'
   );
   const [score, setScore] = useState({ wins: 0, failures: 0, bestSec: 0 });
   const [lastResult, setLastResult] = useState(null);
@@ -177,7 +177,7 @@ export function ExpoGame({ state, onChallengeWin }) {
       setPhase('armed');
       setScore((prev) => ({ ...prev, bestSec: Math.max(prev.bestSec, elapsedSec) }));
       setChallengeNote(
-        `Air turun ke ${criterion.code} (${criterion.displayDistance}). Naikkan lagi ke zona BAHAYA (5.1 - 9.0 cm)!`
+        `Air turun ke ${criterion.code} (${criterion.displayDistance}). Naikkan lagi ke zona BAHAYA (11.1 - 13.0 cm)!`
       );
     }
   }, [criterion, submitResultToLeaderboard]);
@@ -242,7 +242,7 @@ export function ExpoGame({ state, onChallengeWin }) {
       setHoldMs(0);
       setPhase('armed');
       setChallengeNote(
-        'Status masih KRITIS! Turunkan air dulu ke atas 5.0 cm lalu bidik zona BAHAYA (5.1 - 9.0 cm).'
+        'Status masih KRITIS! Turunkan air dulu ke atas 11.0 cm lalu bidik zona BAHAYA (11.1 - 13.0 cm).'
       );
       return;
     }
@@ -261,7 +261,7 @@ export function ExpoGame({ state, onChallengeWin }) {
     setHoldMs(0);
     setPhase('armed');
     setChallengeNote(
-      `Tantangan aktif untuk ${cleanName} (Angkatan ${angkatan})! Naikkan air ke 5.1 - 9.0 cm (BAHAYA).`
+      `Tantangan aktif untuk ${cleanName} (Angkatan ${angkatan})! Naikkan air ke 11.1 - 13.0 cm (BAHAYA).`
     );
   }
 
@@ -315,7 +315,7 @@ export function ExpoGame({ state, onChallengeWin }) {
               Mini-Game Expo: Tahan 3 Detik di Zona BAHAYA
             </h2>
             <p className="card-subtitle">
-              Tantang pengunjung untuk menahan air di zona BAHAYA (5.1 - 9.0 cm) stabil selama 3.0 detik.
+              Tantang pengunjung untuk menahan air di zona BAHAYA (11.1 - 13.0 cm) stabil selama 3.0 detik.
             </p>
           </div>
         </div>

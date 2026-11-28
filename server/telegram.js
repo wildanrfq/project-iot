@@ -80,10 +80,10 @@ export function buildTelegramAlertMessage({ type, reading, sourceLabel, predicti
   const distanceText = reading.criterion?.displayDistance || `${reading.distanceCm} cm`;
   const statusText = reading.criterion?.code || 'KRITIS';
   const hardwareNote = isRecovery
-    ? 'LED Hijau (GPIO 27) aktif, buzzer mati (&gt; 10 cm)'
-    : 'LED Merah (GPIO 32) &amp; buzzer alarm aktif (&lt;= 3 cm)';
+    ? 'LED Hijau (GPIO 3) aktif, buzzer mati (&gt; 15 cm)'
+    : 'LED Merah (GPIO 4) &amp; buzzer alarm aktif (&lt;= 11 cm)';
   const footer = isRecovery
-    ? '🟢 <i>Kondisi air sudah kembali normal di atas ambang aman 10 cm.</i>'
+    ? '🟢 <i>Kondisi air sudah kembali normal di atas ambang aman 15 cm.</i>'
     : '⚠️ <i>Segera cek ketinggian air di lokasi atau pantau dashboard.</i>';
 
   const embedLines = [
@@ -131,7 +131,7 @@ export function buildTelegramTestMessage({
   return [
     '✅ <b>TES KONEKSI | PANTAU BANJIR ESP32</b>',
     `<blockquote>${embedLines.join('\n')}</blockquote>`,
-    '🔔 <i>Alert otomatis akan dikirim saat status mencapai KRITIS (&lt;= 3 cm).</i>',
+    '🔔 <i>Alert otomatis akan dikirim saat status mencapai KRITIS (&lt;= 11 cm).</i>',
   ].join('\n');
 }
 
