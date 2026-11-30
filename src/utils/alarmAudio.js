@@ -222,29 +222,6 @@ export function createFloodAlarmEngine() {
     }
   }
 
-  async function playChallengeWinChime() {
-    const audioCtx = ensureContext();
-    if (!audioCtx || audioCtx.state !== 'running') return;
-
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((freq, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = freq;
-
-      const start = audioCtx.currentTime + idx * 0.09;
-      gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.32, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.24);
-
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(start);
-      osc.stop(start + 0.25);
-    });
-  }
-
   function destroy() {
     stopSiren();
     if (ctx && typeof ctx.close === 'function') {
@@ -268,7 +245,6 @@ export function createFloodAlarmEngine() {
     setVolume,
     setVoiceEnabled,
     setDistanceContext,
-    playChallengeWinChime,
     destroy,
   };
 }

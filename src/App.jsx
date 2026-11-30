@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlarmPanel } from './components/AlarmPanel.jsx';
-import { ExpoGame } from './components/ExpoGame.jsx';
 import { HistoryChart } from './components/HistoryChart.jsx';
 import { SensorMap } from './components/SensorMap.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
@@ -25,7 +24,6 @@ export default function App() {
   const [refreshing, setRefreshing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [activeTab, setActiveTab] = useState('monitoring');
   const [historyReadings, setHistoryReadings] = useState([]);
 
   // State Alarm Sirine Keras
@@ -469,12 +467,6 @@ export default function App() {
     }
   }
 
-  function handleChallengeWin() {
-    if (!isPlayingAudio && audioArmed) {
-      alarmEngineRef.current.playChallengeWinChime();
-    }
-  }
-
   const hasTrueConnectionProblem = Boolean(
     fetchError ||
     (state && state.connectionState === 'error') ||
@@ -489,8 +481,6 @@ export default function App() {
         onToggleTheme={handleToggleTheme}
         isSerialConnected={isSerialConnected}
         refreshing={refreshing}
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
         onRefresh={handleManualRefresh}
         onOpenSettings={() => setSettingsOpen(true)}
       />
@@ -559,69 +549,36 @@ export default function App() {
 
         {/* BENTO GRID DASHBOARD */}
         {state && (
-          <div className={`bento-dashboard-grid bento-mode--${activeTab}`}>
-            {activeTab === 'monitoring' ? (
-              <>
-                {/* Kolom Kiri: Hero Status Air & Panel Alarm */}
-                <div className="bento-area-hero">
-                  <WaterGauge state={displayState || state} nowMs={nowMs} />
-                  <AlarmPanel
-                    audioArmed={audioArmed}
-                    alarmEnabled={alarmEnabled}
-                    alarmSensitivity={alarmSensitivity}
-                    volumePercent={volumePercent}
-                    isCriticalLive={isCriticalLive}
-                    isPlaying={isPlayingAudio}
-                    episodeSilenced={episodeSilenced}
-                    isTesting={isTestingAudio}
-                    isSerialConnected={isSerialConnected}
-                    onArmAudio={handleArmAudio}
-                    onToggleAlarmEnabled={handleToggleAlarmEnabled}
-                    onToggleAlarmSensitivity={setAlarmSensitivity}
-                    onToggleSerial={handleToggleSerial}
-                    onVolumeChange={setVolumePercent}
-                    onSilenceEpisode={() => setEpisodeSilenced(true)}
-                    onResumeEpisode={() => setEpisodeSilenced(false)}
-                    onToggleTestSiren={handleToggleTestSiren}
-                  />
-                </div>
+          <div className="bento-dashboard-grid">
+            {/* Kolom Kiri: Hero Status Air & Panel Alarm */}
+            <div className="bento-area-hero">
+              <WaterGauge state={displayState || state} nowMs={nowMs} />
+              <AlarmPanel
+                audioArmed={audioArmed}
+                alarmEnabled={alarmEnabled}
+                alarmSensitivity={alarmSensitivity}
+                volumePercent={volumePercent}
+                isCriticalLive={isCriticalLive}
+                isPlaying={isPlayingAudio}
+                episodeSilenced={episodeSilenced}
+                isTesting={isTestingAudio}
+                isSerialConnected={isSerialConnected}
+                onArmAudio={handleArmAudio}
+                onToggleAlarmEnabled={handleToggleAlarmEnabled}
+                onToggleAlarmSensitivity={setAlarmSensitivity}
+                onToggleSerial={handleToggleSerial}
+                onVolumeChange={setVolumePercent}
+                onSilenceEpisode={() => setEpisodeSilenced(true)}
+                onResumeEpisode={() => setEpisodeSilenced(false)}
+                onToggleTestSiren={handleToggleTestSiren}
+              />
+            </div>
 
-                {/* Kolom Kanan: Riwayat Grafik & Peta Lokasi */}
-                <div className="bento-area-side">
-                  <HistoryChart history={historyReadings} />
-                  <SensorMap state={displayState || state} onSaveConfig={handleSaveConfig} />
-                </div>
-              </>
-            ) : (
-              /* Mode Mini-Game Expo Khusus */
-              <>
-                <div className="bento-area-expo-primary">
-                  <ExpoGame state={displayState || state} onChallengeWin={handleChallengeWin} />
-                </div>
-                <div className="bento-area-expo-side">
-                  <WaterGauge state={displayState || state} nowMs={nowMs} />
-                  <AlarmPanel
-                    audioArmed={audioArmed}
-                    alarmEnabled={alarmEnabled}
-                    alarmSensitivity={alarmSensitivity}
-                    volumePercent={volumePercent}
-                    isCriticalLive={isCriticalLive}
-                    isPlaying={isPlayingAudio}
-                    episodeSilenced={episodeSilenced}
-                    isTesting={isTestingAudio}
-                    isSerialConnected={isSerialConnected}
-                    onArmAudio={handleArmAudio}
-                    onToggleAlarmEnabled={handleToggleAlarmEnabled}
-                    onToggleAlarmSensitivity={setAlarmSensitivity}
-                    onToggleSerial={handleToggleSerial}
-                    onVolumeChange={setVolumePercent}
-                    onSilenceEpisode={() => setEpisodeSilenced(true)}
-                    onResumeEpisode={() => setEpisodeSilenced(false)}
-                    onToggleTestSiren={handleToggleTestSiren}
-                  />
-                </div>
-              </>
-            )}
+            {/* Kolom Kanan: Riwayat Grafik & Peta Lokasi */}
+            <div className="bento-area-side">
+              <HistoryChart history={historyReadings} />
+              <SensorMap state={displayState || state} onSaveConfig={handleSaveConfig} />
+            </div>
           </div>
         )}
       </main>

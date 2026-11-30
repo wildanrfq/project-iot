@@ -6,8 +6,6 @@ export function StatusHeader({
   onToggleTheme,
   isSerialConnected,
   refreshing,
-  activeTab,
-  onTabChange,
   onRefresh,
   onOpenSettings,
 }) {
@@ -49,27 +47,6 @@ export function StatusHeader({
             </p>
           </div>
         </div>
-
-        <nav className="header-nav-tabs" aria-label="Navigasi Tampilan">
-          <button
-            type="button"
-            className={`nav-tab-btn ${activeTab === 'monitoring' ? 'nav-tab-btn--active' : ''}`}
-            onClick={() => onTabChange('monitoring')}
-            aria-selected={activeTab === 'monitoring'}
-            role="tab"
-          >
-            Dashboard Monitoring
-          </button>
-          <button
-            type="button"
-            className={`nav-tab-btn ${activeTab === 'expo' ? 'nav-tab-btn--active' : ''}`}
-            onClick={() => onTabChange('expo')}
-            aria-selected={activeTab === 'expo'}
-            role="tab"
-          >
-            Mini-Game Expo
-          </button>
-        </nav>
 
         <div className="topbar-actions">
           <div
