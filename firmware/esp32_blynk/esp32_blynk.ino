@@ -5,9 +5,9 @@
 // =============================================================
 
 #define BLYNK_PRINT Serial
-#define BLYNK_TEMPLATE_ID "TMPL6iky1uD91"
-#define BLYNK_TEMPLATE_NAME "Monitoring Banjir ESP32"
-#define BLYNK_AUTH_TOKEN "822zu2PrHn_EmlDnv2EbZvLm0tOksJ1M"
+#define BLYNK_TEMPLATE_ID "TMPL6YThrgtQY"
+#define BLYNK_TEMPLATE_NAME "Smart Flood Early Warning System"
+#define BLYNK_AUTH_TOKEN "1uUbOGsudvxq28rVpCt86KprtvR7Zd6l"
 #define BLYNK_SERVER_HOST "sgp1.blynk.cloud"
 
 #include <WiFi.h>
